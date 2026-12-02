@@ -1,16 +1,27 @@
 #!/bin/bash
-# Finds every copy of Note EQ on this Mac (plugin folders, Downloads, Desktop, Documents, Applications)
-# and moves them to the Trash after you confirm. Run this, then run the NoteEQ installer.
-# (The installer also removes old copies from the standard plugin folders by itself.)
+# Finds every old copy of Note EQ on this Mac - plugin bundles (.component / .vst3 / .app) anywhere in the
+# usual places, plus old downloaded builds (NoteEQ-AU.zip, NoteEQ-VST3.zip, NoteEQ-Standalone.zip,
+# NoteEQ-macOS-... zips and folders) in Downloads/Desktop/Documents/Music - and moves them to the Trash
+# after you confirm. Run this, then run the NoteEQ installer.
+# It never touches: this installer folder, your source code (note_eq / eurorack folders), other plugins.
 HOME_DIR="${HOME}"
 TRASH="$HOME_DIR/.Trash"; mkdir -p "$TRASH"
 SEARCH=("$HOME_DIR/Library/Audio/Plug-Ins" "/Library/Audio/Plug-Ins" "$HOME_DIR/Downloads" "$HOME_DIR/Desktop" "$HOME_DIR/Documents" "$HOME_DIR/Music" "/Applications" "$HOME_DIR/Applications")
+
+SELF="$(cd "$(dirname "$0")" && pwd -P)"
+# protected = this folder, anything inside it, or any folder that contains it
+is_protected() { case "$SELF/" in "$1"/*) return 0;; esac; case "$1/" in "$SELF"/*) return 0;; esac; return 1; }
 
 echo "Looking for copies of Note EQ..."
 FOUND=()
 for d in "${SEARCH[@]}"; do
     [ -d "$d" ] || continue
-    while IFS= read -r -d '' f; do FOUND+=("$f"); done < <(find "$d" -maxdepth 7 \( -name "Note EQ*.component" -o -name "Note EQ*.vst3" -o -name "Note EQ*.app" -o -name "NoteEQ*.component" -o -name "NoteEQ*.vst3" \) -prune -print0 2>/dev/null)
+    while IFS= read -r -d '' f; do is_protected "$f" || FOUND+=("$f"); done < <(find "$d" -maxdepth 7 \( -name "Note EQ*.component" -o -name "Note EQ*.vst3" -o -name "Note EQ*.app" -o -name "NoteEQ*.component" -o -name "NoteEQ*.vst3" \) -prune -print0 2>/dev/null)
+done
+# old downloaded builds (the new installer is named NoteEQ-<version>-macOS and is left alone)
+for d in "$HOME_DIR/Downloads" "$HOME_DIR/Desktop" "$HOME_DIR/Documents" "$HOME_DIR/Music"; do
+    [ -d "$d" ] || continue
+    while IFS= read -r -d '' f; do is_protected "$f" || FOUND+=("$f"); done < <(find "$d" -maxdepth 4 \( -name "NoteEQ-AU*" -o -name "NoteEQ-VST3*" -o -name "NoteEQ-Standalone*" -o -name "NoteEQ-macOS*" \) -prune -print0 2>/dev/null)
 done
 if [ ${#FOUND[@]} -eq 0 ]; then echo "Nothing found - already tidy."; exit 0; fi
 
