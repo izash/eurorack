@@ -1,0 +1,12 @@
+#!/bin/bash
+# Runs after Note EQ is installed: clears the download quarantine flag and the Audio Unit caches
+# so Logic and other hosts see the fresh install on their next launch.
+ROOT="${3:-/}"; ROOT="${ROOT%/}"
+for f in "$ROOT/Library/Audio/Plug-Ins/Components/Note EQ.component" "$ROOT/Library/Audio/Plug-Ins/VST3/Note EQ.vst3"; do
+    [ -e "$f" ] && xattr -cr "$f" 2>/dev/null
+done
+for u in "$ROOT"/Users/*; do
+    rm -f "$u"/Library/Caches/AudioUnitCache/*.cache 2>/dev/null
+done
+killall -9 AudioComponentRegistrar 2>/dev/null
+exit 0

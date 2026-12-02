@@ -1,0 +1,24 @@
+NOTE EQ - installer
+====================
+
+What's in this folder
+  NoteEQ-<version>.pkg            the installer (Audio Unit for Logic + VST3)
+  Clean-Up-Old-NoteEQ.command     optional: finds and trashes stray old copies (Downloads, Desktop, ...)
+
+Install (on each Mac)
+  1. Optional but tidy: double-click  Clean-Up-Old-NoteEQ.command  and answer y.
+     (If macOS refuses to open it: right-click it > Open > Open.)
+  2. Double-click  NoteEQ-<version>.pkg  and follow the steps. It asks for your Mac password.
+     The installer removes every earlier copy of Note EQ in the standard plugin folders
+     (system-wide and for every user), then installs one clean copy for all users:
+        /Library/Audio/Plug-Ins/Components/Note EQ.component   (Logic, GarageBand, other AU hosts)
+        /Library/Audio/Plug-Ins/VST3/Note EQ.vst3              (VST3 hosts)
+  3. Restart Logic. Find it under  Audio Units > izash > Note EQ.
+     If it is missing: Logic > Settings > Plug-in Manager > Reset & Rescan Selection.
+
+If macOS says the installer "cannot be opened because it is from an unidentified developer":
+  right-click the .pkg > Open > Open   (or System Settings > Privacy & Security > "Open Anyway").
+  This build is not Apple-notarized; that is expected.
+
+Uninstall
+  Delete the two files listed above (you need your Mac password), then restart Logic.

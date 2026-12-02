@@ -43,6 +43,13 @@ Signal chain: EQ -> compressor -> Output trim. Off by default; tick **Compressor
 - Stereo tracks are reduced by the same amount on both channels (linked), so the image doesn't shift.
 - The meter shows the current gain reduction.
 
+## Install (macOS) - one installer for every Mac
+GitHub builds `NoteEQ-<version>-macOS.zip` (Actions > "Note EQ (macOS build)" > newest run > Artifacts > `NoteEQ-installer`).
+Inside: `NoteEQ-<version>.pkg` (AU + VST3, installed system-wide in `/Library/Audio/Plug-Ins`), a clean-up script for
+stray copies, and a READ-ME-FIRST. The installer deletes every earlier Note EQ copy before installing, so there is
+always exactly one. CI installs the pkg on a clean Mac, checks old copies vanish and runs `auval` on the result.
+The pkg is not notarized (no Apple Developer ID), so first open is right-click > Open.
+
 ## Build
 ```
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release

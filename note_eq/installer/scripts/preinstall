@@ -1,0 +1,10 @@
+#!/bin/bash
+# Runs before Note EQ is installed: removes every earlier copy (system-wide and for every user)
+# so that exactly one copy - the one being installed - is left. Only touches files named "Note EQ*".
+ROOT="${3:-/}"; ROOT="${ROOT%/}"
+remove() { [ -e "$1" ] && { echo "removing old copy: $1"; rm -rf "$1"; }; }
+for dir in "$ROOT/Library/Audio/Plug-Ins" "$ROOT"/Users/*/Library/Audio/Plug-Ins; do
+    [ -d "$dir" ] || continue
+    for f in "$dir"/Components/"Note EQ"*.component "$dir"/VST3/"Note EQ"*.vst3; do remove "$f"; done
+done
+exit 0

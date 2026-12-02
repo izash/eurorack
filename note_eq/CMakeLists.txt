@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(NoteEQ VERSION 0.1.0)
+project(NoteEQ VERSION 0.2.0)
 
 # Logic needs the plugin to run natively on both Apple Silicon and Intel Macs
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")

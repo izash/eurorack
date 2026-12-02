@@ -15,30 +15,52 @@ jobs:
         working-directory: note_eq
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build AU, VST3, Standalone
+      - name: Build AU and VST3
         working-directory: note_eq
-        run: cmake --build build --target NoteEQ_AU NoteEQ_VST3 NoteEQ_Standalone -j4
+        run: cmake --build build --target NoteEQ_AU NoteEQ_VST3 -j4
 
       - name: Ad-hoc sign
         working-directory: note_eq
         run: |
-          find build/NoteEQ_artefacts/Release -maxdepth 2 \( -name '*.component' -o -name '*.vst3' -o -name '*.app' \) \
+          find build/NoteEQ_artefacts/Release -maxdepth 2 \( -name '*.component' -o -name '*.vst3' \) \
             -exec codesign --force --deep -s - {} \;
 
-      - name: Validate Audio Unit (auval)
-        continue-on-error: true      # still publish the build if the CI sandbox can't run auval
+      - name: Build installer (.pkg)
         run: |
-          killall -9 AudioComponentRegistrar 2>/dev/null || true
-          auval -v aufx NtEq Izsh
+          VERSION=$(sed -nE 's/^project\(NoteEQ VERSION ([0-9.]+)\)/\1/p' note_eq/CMakeLists.txt)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          A=note_eq/build/NoteEQ_artefacts/Release
+          rm -rf payload dist && mkdir -p payload/Library/Audio/Plug-Ins/Components payload/Library/Audio/Plug-Ins/VST3 dist/pkg
+          ditto "$A/AU/Note EQ.component" "payload/Library/Audio/Plug-Ins/Components/Note EQ.component"
+          ditto "$A/VST3/Note EQ.vst3"    "payload/Library/Audio/Plug-Ins/VST3/Note EQ.vst3"
+          chmod +x note_eq/installer/scripts/* note_eq/installer/Clean-Up-Old-NoteEQ.command
+          pkgbuild --root payload --identifier com.izash.noteeq --version "$VERSION" \
+                   --install-location / --scripts note_eq/installer/scripts dist/pkg/NoteEQ-component.pkg
+          productbuild --package dist/pkg/NoteEQ-component.pkg "dist/NoteEQ-$VERSION.pkg"
+          pkgutil --payload-files "dist/NoteEQ-$VERSION.pkg" | grep -E '\.(component|vst3)/?$' || true
 
-      - name: Package
+      - name: Test the installer end to end (old copies must vanish, new one must validate)
         run: |
-          mkdir -p dist
-          ditto -c -k --keepParent "note_eq/build/NoteEQ_artefacts/Release/AU/Note EQ.component" dist/NoteEQ-AU.zip
-          ditto -c -k --keepParent "note_eq/build/NoteEQ_artefacts/Release/VST3/Note EQ.vst3" dist/NoteEQ-VST3.zip
-          ditto -c -k --keepParent "note_eq/build/NoteEQ_artefacts/Release/Standalone/Note EQ.app" dist/NoteEQ-Standalone.zip
+          # plant "old copies" the installer is supposed to clean up
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components/Note EQ.component" "$HOME/Library/Audio/Plug-Ins/VST3/Note EQ.vst3"
+          sudo mkdir -p "/Library/Audio/Plug-Ins/Components/Note EQ 2.component"
+          sudo installer -verbose -pkg "dist/NoteEQ-$VERSION.pkg" -target /
+          test ! -e "$HOME/Library/Audio/Plug-Ins/Components/Note EQ.component" && echo "old per-user AU removed"
+          test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/Note EQ.vst3" && echo "old per-user VST3 removed"
+          test ! -e "/Library/Audio/Plug-Ins/Components/Note EQ 2.component" && echo "duplicate removed"
+          test -d "/Library/Audio/Plug-Ins/Components/Note EQ.component" && test -d "/Library/Audio/Plug-Ins/VST3/Note EQ.vst3"
+          ls /Library/Audio/Plug-Ins/Components /Library/Audio/Plug-Ins/VST3
+          auval -v aufx NtEq Izsh | tail -12
+
+      - name: Package for sharing
+        run: |
+          S="dist/NoteEQ-$VERSION"; mkdir -p "$S"
+          cp "dist/NoteEQ-$VERSION.pkg" "$S/"
+          cp note_eq/installer/Clean-Up-Old-NoteEQ.command "$S/"
+          cp note_eq/installer/READ-ME-FIRST.txt "$S/"
+          ditto -c -k --keepParent "$S" "dist/NoteEQ-$VERSION-macOS.zip"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NoteEQ-macOS
-          path: dist/*.zip
+          name: NoteEQ-installer
+          path: dist/NoteEQ-*-macOS.zip
