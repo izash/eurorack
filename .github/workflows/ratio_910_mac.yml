@@ -1,0 +1,39 @@
+name: Ratio 910 macOS installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ratio_910_plugin/**'
+      - '.github/workflows/ratio_910_mac.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          cmake -S ratio_910_plugin -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release -j 4
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        run: ratio_910_plugin/package_mac.sh build "$PWD/Ratio-910.pkg"
+      - name: Install the package and validate the Audio Unit
+        run: |
+          sudo installer -pkg Ratio-910.pkg -target /
+          ls -d "/Library/Audio/Plug-Ins/Components/Ratio 910.component" \
+                "/Library/Audio/Plug-Ins/VST3/Ratio 910.vst3" "/Applications/Ratio 910.app"
+          lipo -archs "/Library/Audio/Plug-Ins/Components/Ratio 910.component/Contents/MacOS/Ratio 910"
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -v aufx R910 Rtio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ratio-910-macOS
+          path: Ratio-910.pkg
