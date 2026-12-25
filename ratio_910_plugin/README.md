@@ -3,13 +3,33 @@
 A pitch shifter and delay modelled on the circuit of the Eventide H910 (1970s). Not affiliated
 with or endorsed by Eventide; Harmonizer is their trademark.
 
-**Status:** the DSP core and its tests work. There is no plugin wrapper yet.
+Builds as VST3, Audio Unit and standalone.
+
+## Building
+
+Needs CMake 3.22 and a C++17 compiler (Xcode on macOS). JUCE is downloaded automatically.
+
+    cmake -S . -B build -DRATIO910_INSTALL=ON
+    cmake --build build --config Release
+
+`RATIO910_INSTALL` copies the plugins into your user plugin folders. For keyboard mode in Logic, which
+only sends MIDI to MIDI-controlled effects, add `-DRATIO910_AU_MIDI=ON`; the AU then appears under
+that heading in instrument slots instead of among the audio effects.
+
+On Linux, install the development packages for ALSA, FreeType, Fontconfig and X11 (including
+Xext, Xi, Xrandr, Xinerama and Xcursor) first.
+
+JUCE is licensed under the AGPLv3 or a commercial licence; distributing binaries means meeting
+one of them.
+
+## Layout
 
 - `dsp/hardware.h`: every hardware constant, marked as manual, schematic or estimate
 - `dsp/engine.h`: the signal path; C++17, header-only, no dependencies
-- `tests/engine_test.cpp`: behaviour checked against the manual's specification
+- `plugin/`: the JUCE processor and front panel
+- `tests/`: the engine against the manual's specification, and the plugin's MIDI, state and bypass
 
-    g++ -std=c++17 -O2 tests/engine_test.cpp -o engine_test && ./engine_test
+Run the tests with `ctest --test-dir build -C Release`.
 
 ## What is modelled
 
@@ -19,6 +39,9 @@ with or endorsed by Eventide; Harmonizer is their trademark.
   crossfade started by each pointer wrap
 - Anti-feedback as a self-oscillating servo steered by the pointer counter, not an LFO
 - Input and output filters from the component values
+
+Added beyond the original: envelope control (from Eventide's own plug-in), mix, key and drift
+knobs. The hardware's control voltage input is not included.
 
 ## Known uncertainties
 
